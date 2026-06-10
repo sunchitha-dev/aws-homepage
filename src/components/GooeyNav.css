@@ -1,0 +1,64 @@
+.gooey-nav-container {
+  position: relative;
+}
+
+.gooey-nav-container nav {
+  display: flex;
+  position: relative;
+}
+
+.gooey-nav-container nav ul {
+  display: flex;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  z-index: 3;
+}
+
+.gooey-nav-container nav ul li.nav-item {
+  border-radius: 100vw;
+  position: relative;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #232F3E;
+  background: #fff;
+  border: 2px solid #232F3E;
+}
+
+.gooey-nav-container nav ul li.nav-item::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 100vw;
+  background: linear-gradient(to right, #FF007F, #FFDD00);
+  filter: blur(10px);
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.gooey-nav-container nav ul li.nav-item:hover::before {
+  opacity: 1;
+}
+
+.gooey-nav-container nav ul li.nav-item a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #232F3E;
+  white-space: nowrap;
+  position: relative;
+  z-index: 2;
+  background: #fff;
+  border-radius: 100vw;
+  transition: all 0.3s ease-in-out;
+  word-spacing: 2px;
+}

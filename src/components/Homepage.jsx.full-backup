@@ -1,0 +1,695 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Home, Cloud, Building2, CalendarDays, Image as ImageIcon,
+  LogIn, UserPlus, Server, Database, Globe, Shield, Cpu,
+  MapPin, Clock, Users, Award, BookOpen, ChevronLeft, ChevronRight,
+  Compass, Zap, Menu, X, ArrowRight,
+} from 'lucide-react';
+
+function useMediaQuery(q) {
+  const [m, setM] = useState(() => {
+    if (typeof window !== 'undefined') return window.matchMedia(q).matches;
+    return false;
+  });
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const h = (e) => setM(e.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, [q]);
+  return m;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Design Tokens
+   ══════════════════════════════════════════════════════════════ */
+const FONT = "'Plus Jakarta Sans', sans-serif";
+const DARK = '#161d26';
+const CHARCOAL = '#232F3E';
+const NEON = 'linear-gradient(to right, #FF007F, #FFDD00)';
+const ORANGE = '#FF9900';
+
+const CARD_GRADIENTS = [
+  'linear-gradient(135deg, rgba(0,115,187,0.1), rgba(255,153,0,0.15))',
+  'linear-gradient(135deg, rgba(0,115,187,0.1), rgba(29,129,2,0.15))',
+  'linear-gradient(135deg, rgba(255,153,0,0.1), rgba(35,47,62,0.15))',
+  'linear-gradient(135deg, rgba(29,129,2,0.1), rgba(0,115,187,0.15))',
+];
+
+/* Enhanced Mirrorphosis glass plate */
+const GLASS = {
+  background: 'rgba(255,255,255,0.50)',
+  backdropFilter: 'blur(64px)',
+  WebkitBackdropFilter: 'blur(64px)',
+  border: '1px solid rgba(255,255,255,0.60)',
+  boxShadow: '0 16px 48px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03)',
+};
+
+const WRAP = { maxWidth: 1200, margin: '0 auto', padding: '0 32px' };
+
+/* ══════════════════════════════════════════════════════════════
+   Data
+   ══════════════════════════════════════════════════════════════ */
+const NAV_LINKS = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'about-aws', label: 'About AWS', icon: Cloud },
+  { id: 'about-sdg', label: 'About AWS SDG REC', icon: Building2 },
+  { id: 'events', label: 'Events', icon: CalendarDays },
+  { id: 'gallery', label: 'Gallery', icon: ImageIcon },
+];
+
+const JOURNEY_STAGES = [
+  { id: 'home', icon: Home, label: 'Beginner', sub: 'Cloud Basics', color: '#10B981' },
+  { id: 'about-aws', icon: Cloud, label: 'Learner', sub: 'AWS Services', color: '#0891B2' },
+  { id: 'about-sdg', icon: Building2, label: 'Builder', sub: 'Real Projects', color: '#D97706' },
+  { id: 'events', icon: CalendarDays, label: 'Certified', sub: 'AWS Credentials', color: '#7C3AED' },
+  { id: 'gallery', icon: ImageIcon, label: 'Expert', sub: 'Cloud Leader', color: '#EC4899' },
+];
+
+const JOURNEY_CONTENT = [
+  { title: 'Home', description: 'Welcome to the AWS Student Builder Group at Rajalakshmi Engineering College. Your gateway to cloud computing excellence, hands-on workshops, and a thriving community of aspiring cloud architects.' },
+  { title: 'About AWS', description: "Amazon Web Services is the world's most comprehensive cloud platform. Explore how AWS empowers developers, startups, and enterprises with over 200 fully featured services globally." },
+  { title: 'About AWS SDG REC', description: 'The AWS Student Developer Group at Rajalakshmi Engineering College fosters cloud literacy, practical skills, and industry readiness through curated learning paths and mentorship.' },
+  { title: 'Events', description: 'From hands-on workshops and hackathons to cloud certification bootcamps and community meetups \u2014 discover events designed to accelerate your cloud journey.' },
+  { title: 'Gallery', description: 'Browse moments from our workshops, community days, and collaborative sessions. See the energy and innovation that defines our student builder community.' },
+];
+
+const SDG_CARDS = [
+  { id: 'aim', title: 'Aim of AWS SDG REC', description: 'To cultivate a vibrant ecosystem of student cloud practitioners at Rajalakshmi Engineering College by providing structured learning pathways, hands-on labs, and industry mentorship.', icon: Compass },
+  { id: 'purpose', title: 'Purpose', description: 'Bridge the gap between academic curriculum and industry demands by equipping students with real-world cloud skills, fostering innovation, and building a talent pipeline for the cloud-first future.', icon: Zap },
+  { id: 'cert-1', title: 'AWS Cloud Practitioner', description: 'Guided preparation for the AWS Cloud Practitioner certification \u2014 the foundational credential validating cloud fluency and core AWS service knowledge for REC students.', icon: Award },
+  { id: 'cert-2', title: 'AWS Solutions Architect', description: 'Advanced certification pathway enabling students to design distributed systems on AWS with hands-on labs, architecture workshops, and practice examinations.', icon: Server },
+  { id: 'cert-3', title: 'AWS Developer Associate', description: 'Specialized track focusing on developing, deploying, and debugging cloud-native applications on AWS. Students gain proficiency in SDKs, CI/CD, and serverless architectures.', icon: Cpu },
+];
+
+const EVENTS_DATA = [
+  { id: 1, title: 'Cloud Foundations Workshop', date: 'March 15, 2026', time: '10:00 AM \u2014 1:00 PM', location: 'Seminar Hall A', attendees: 120, description: 'An introductory deep-dive into AWS core services, cloud architecture principles, and hands-on console navigation for beginners.', tag: 'Workshops' },
+  { id: 2, title: 'Community Day: Build-a-Thon', date: 'March 28, 2026', time: '9:00 AM \u2014 5:00 PM', location: 'Innovation Lab', attendees: 200, description: 'Full-day collaborative building event where teams prototype cloud solutions addressing real campus challenges using AWS services.', tag: 'Community Day' },
+  { id: 3, title: 'Serverless Architecture Masterclass', date: 'April 5, 2026', time: '2:00 PM \u2014 5:00 PM', location: 'Computer Lab 3', attendees: 80, description: 'Advanced session covering AWS Lambda, API Gateway, DynamoDB, and Step Functions for building scalable serverless applications.', tag: 'Workshops' },
+  { id: 4, title: 'Certification Bootcamp', date: 'April 12, 2026', time: '10:00 AM \u2014 4:00 PM', location: 'Auditorium', attendees: 150, description: 'Intensive exam preparation workshop for AWS Cloud Practitioner and Solutions Architect Associate certifications.', tag: 'Community Day' },
+];
+
+const GALLERY_ITEMS = [
+  { id: 1, src: '/images/student_workshop.png', alt: 'Cloud Workshop Session', category: 'Workshops' },
+  { id: 2, src: '/images/student_hackathon.png', alt: 'Hackathon Build Session', category: 'Community Day' },
+  { id: 3, src: '/images/student_meetup.png', alt: 'Community Meetup', category: 'Community Day' },
+  { id: 4, src: '/images/student_lab.png', alt: 'Hands-on Lab', category: 'Workshops' },
+  { id: 5, src: '/images/student_ama.png', alt: 'Ask Me Anything Session', category: 'Community Day' },
+  { id: 6, src: '/images/student_panel.png', alt: 'Panel Discussion', category: 'Workshops' },
+];
+const GALLERY_FILTERS = ['All', 'Workshops', 'Community Day'];
+
+/* ══════════════════════════════════════════════════════════════
+   GlowButton
+   ══════════════════════════════════════════════════════════════ */
+function GlowButton({ children, active = false, onClick, size = 'md', style = {} }) {
+  const [h, setH] = useState(false);
+  const glow = active || h;
+  const pad = size === 'sm' ? '10px 22px' : size === 'lg' ? '16px 36px' : '12px 28px';
+  const fs = size === 'sm' ? 14 : size === 'lg' ? 16 : 15;
+
+  return (
+    <div style={{ position: 'relative', display: 'inline-flex' }}>
+      <motion.div
+        animate={{ opacity: glow ? 1 : 0, scale: glow ? 1 : 0.82 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        style={{ position: 'absolute', inset: -5, borderRadius: 16, background: NEON, filter: 'blur(16px)', zIndex: 0, pointerEvents: 'none' }}
+      />
+      <motion.button
+        whileHover={{ scale: 1.04 }}
+        whileTap={{ scale: 0.96 }}
+        onMouseEnter={() => setH(true)}
+        onMouseLeave={() => setH(false)}
+        onClick={onClick}
+        style={{
+          position: 'relative', zIndex: 1, background: DARK, color: '#fff',
+          border: 'none', borderRadius: 12, padding, fontFamily: FONT,
+          fontSize: fs, fontWeight: 600, cursor: 'pointer',
+          display: 'inline-flex', alignItems: 'center', gap: 8,
+          transition: 'all 0.3s ease-in-out', ...style,
+        }}
+      >
+        {children}
+      </motion.button>
+    </div>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 1 — Floating Pill Header
+   ══════════════════════════════════════════════════════════════ */
+function HeaderNav({ activeSection, onNavigate }) {
+  const isMobile = useMediaQuery('(max-width: 900px)');
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <>
+      {/* Floating pill bar — desktop */}
+      {!isMobile && (
+        <nav style={{
+          position: 'fixed', top: 16, left: '50%', transform: 'translateX(-50%)',
+          zIndex: 200, display: 'flex', alignItems: 'center', gap: 14,
+          padding: '10px 14px 10px 24px', borderRadius: 9999,
+          background: 'rgba(255,255,255,0.50)',
+          backdropFilter: 'blur(64px)', WebkitBackdropFilter: 'blur(64px)',
+          border: '1px solid rgba(255,255,255,0.60)',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04)',
+        }}>
+          {/* Logo */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', paddingRight: 10, borderRight: '1px solid rgba(229,231,235,0.5)' }} onClick={() => onNavigate('home')}>
+            <Cloud size={20} color={DARK} strokeWidth={2.2} />
+            <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: 700, color: CHARCOAL, whiteSpace: 'nowrap' }}>AWS SDG REC</span>
+          </div>
+
+          {/* Links */}
+          {NAV_LINKS.map((link) => (
+            <motion.button
+              key={link.id}
+              onClick={() => onNavigate(link.id)}
+              whileTap={{ scale: 0.96 }}
+              style={{
+                position: 'relative', padding: '8px 16px', background: 'transparent',
+                border: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 500,
+                cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6,
+                zIndex: 1, whiteSpace: 'nowrap',
+                color: activeSection === link.id ? '#fff' : CHARCOAL,
+                transition: 'color 0.3s ease-in-out',
+              }}
+            >
+              {activeSection === link.id && (
+                <motion.div layoutId="nav-glow" style={{
+                  position: 'absolute', inset: 0, borderRadius: 10, background: NEON, zIndex: -1,
+                }} transition={{ type: 'spring', stiffness: 380, damping: 30 }} />
+              )}
+              <link.icon size={15} />
+              <span>{link.label}</span>
+            </motion.button>
+          ))}
+
+          {/* Auth */}
+          <div style={{ display: 'flex', gap: 8, paddingLeft: 10, borderLeft: '1px solid rgba(229,231,235,0.5)' }}>
+            <GlowButton size="sm" onClick={() => {}}><LogIn size={14} /> Login</GlowButton>
+            <GlowButton size="sm" onClick={() => {}}><UserPlus size={14} /> Sign Up</GlowButton>
+          </div>
+        </nav>
+      )}
+
+      {/* Mobile bar */}
+      {isMobile && (
+        <header style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 200,
+          ...GLASS, padding: '0 20px', height: 60,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }} onClick={() => onNavigate('home')}>
+            <Cloud size={20} color={DARK} strokeWidth={2.2} />
+            <span style={{ fontFamily: FONT, fontSize: 16, fontWeight: 700, color: CHARCOAL }}>AWS SDG REC</span>
+          </div>
+          <button onClick={() => setMobileOpen(!mobileOpen)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: CHARCOAL }}>
+            {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
+        </header>
+      )}
+
+      <AnimatePresence>
+        {mobileOpen && isMobile && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }}
+            style={{
+              position: 'fixed', top: 60, left: 12, right: 12, zIndex: 200,
+              borderRadius: 20, overflow: 'hidden',
+              background: 'rgba(255,255,255,0.70)', backdropFilter: 'blur(64px)', WebkitBackdropFilter: 'blur(64px)',
+              border: '1px solid rgba(255,255,255,0.50)',
+              boxShadow: '0 20px 60px rgba(0,0,0,0.12)',
+            }}
+          >
+            <div style={{ padding: '16px 20px 20px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {NAV_LINKS.map((link) => (
+                <button key={link.id} onClick={() => { onNavigate(link.id); setMobileOpen(false); }} style={{
+                  display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '12px 14px',
+                  background: activeSection === link.id ? NEON : 'transparent', border: 'none',
+                  borderRadius: 10, cursor: 'pointer', fontFamily: FONT, fontSize: 15,
+                  fontWeight: activeSection === link.id ? 600 : 400, color: activeSection === link.id ? '#fff' : CHARCOAL,
+                  transition: 'all 0.3s ease-in-out',
+                }}>
+                  <link.icon size={17} />{link.label}
+                </button>
+              ))}
+              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                <GlowButton size="sm" onClick={() => {}} style={{ flex: 1 }}><LogIn size={14} /> Login</GlowButton>
+                <GlowButton size="sm" onClick={() => {}} style={{ flex: 1 }}><UserPlus size={14} /> Sign Up</GlowButton>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 2 — Journey (horizontal timeline stepper)
+   ══════════════════════════════════════════════════════════════ */
+function JourneySection() {
+  const [idx, setIdx] = useState(0);
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  const stage = JOURNEY_STAGES[idx];
+  const content = JOURNEY_CONTENT[idx];
+  const StageIcon = stage.icon;
+
+  return (
+    <section id="journey" style={{ paddingTop: 110, paddingBottom: 80 }}>
+      <div style={WRAP}>
+        <motion.div initial={{ y: 28 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }}
+          style={{ ...GLASS, borderRadius: 28, overflow: 'hidden' }}
+        >
+          {/* Gradient accent */}
+          <div style={{ height: 5, background: 'linear-gradient(to right, #10B981, #0891B2, #7C3AED, #EC4899)' }} />
+
+          <div style={{ padding: isMobile ? '40px 24px 36px' : '52px 52px 44px' }}>
+            {/* Title */}
+            <div style={{ textAlign: 'center', marginBottom: 44 }}>
+              <h2 style={{ fontFamily: FONT, fontSize: 36, fontWeight: 800, color: CHARCOAL, marginBottom: 10, letterSpacing: '-0.02em' }}>
+                Your Journey with AWS SBG REC
+              </h2>
+              <p style={{ fontFamily: FONT, fontSize: 18, color: 'rgba(35,47,62,0.5)' }}>
+                From beginner to cloud professional
+              </p>
+            </div>
+
+            {/* Timeline */}
+            <div style={{
+              display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+              position: 'relative', marginBottom: 44,
+            }}>
+              {/* Connector lines (desktop) */}
+              {!isMobile && (
+                <div style={{
+                  position: 'absolute', top: 34, left: '10%', right: '10%',
+                  display: 'flex', alignItems: 'center', pointerEvents: 'none',
+                }}>
+                  {JOURNEY_STAGES.slice(0, -1).map((_, i) => (
+                    <div key={`line-${i}`} style={{
+                      flex: 1, height: 3, borderRadius: 2,
+                      background: i < idx
+                        ? `linear-gradient(to right, ${JOURNEY_STAGES[i].color}88, ${JOURNEY_STAGES[i + 1].color}88)`
+                        : 'rgba(229,231,235,0.5)',
+                      transition: 'background 0.4s ease-in-out',
+                    }} />
+                  ))}
+                </div>
+              )}
+
+              {JOURNEY_STAGES.map((s, i) => {
+                const SIcon = s.icon;
+                const isActive = idx === i;
+                const isPast = i < idx;
+                return (
+                  <div key={s.id} style={{
+                    display: 'flex', flexDirection: 'column', alignItems: 'center',
+                    flex: isMobile ? '0 0 auto' : 1,
+                    minWidth: isMobile ? 72 : 'auto',
+                    position: 'relative',
+                  }}>
+                    {/* Circle */}
+                    <motion.button
+                      onClick={() => setIdx(i)}
+                      whileHover={{ scale: 1.12 }}
+                      whileTap={{ scale: 0.92 }}
+                      style={{
+                        position: 'relative',
+                        width: isActive ? 72 : 56,
+                        height: isActive ? 72 : 56,
+                        borderRadius: '50%',
+                        background: isActive ? s.color : isPast ? `${s.color}20` : 'rgba(229,231,235,0.3)',
+                        border: isActive ? 'none' : `2.5px solid ${isPast ? `${s.color}50` : 'rgba(229,231,235,0.6)'}`,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        cursor: 'pointer', transition: 'all 0.35s ease-in-out',
+                        marginBottom: 12, zIndex: 2,
+                        boxShadow: isActive ? `0 8px 28px ${s.color}30` : 'none',
+                      }}
+                    >
+                      {isActive && (
+                        <motion.div layoutId="journey-ring" style={{
+                          position: 'absolute', inset: -7, borderRadius: '50%',
+                          border: `3px solid ${s.color}25`,
+                        }} transition={{ type: 'spring', stiffness: 280, damping: 24 }} />
+                      )}
+                      <SIcon size={isActive ? 30 : 24} color={isActive ? '#fff' : isPast ? s.color : CHARCOAL} strokeWidth={isActive ? 2 : 1.8} />
+                    </motion.button>
+
+                    {/* Labels */}
+                    <span style={{ fontFamily: FONT, fontSize: 15, fontWeight: isActive ? 700 : 500, color: isActive ? CHARCOAL : 'rgba(35,47,62,0.45)', textAlign: 'center' }}>
+                      {s.label}
+                    </span>
+                    <span style={{ fontFamily: FONT, fontSize: 12, color: 'rgba(35,47,62,0.35)', textAlign: 'center', marginTop: 3 }}>
+                      {s.sub}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Content card */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={idx}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={{ duration: 0.25, ease: [0.25, 0.46, 0.45, 0.94] }}
+                style={{
+                  background: CARD_GRADIENTS[idx % 4],
+                  border: '1px solid rgba(229,231,235,0.35)',
+                  borderRadius: 18, padding: '24px 28px',
+                  display: 'flex', alignItems: 'center', gap: 18,
+                }}
+              >
+                <div style={{
+                  width: 52, height: 52, borderRadius: 14, flexShrink: 0,
+                  background: `${stage.color}14`, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <StageIcon size={26} color={stage.color} />
+                </div>
+                <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: 1.75, color: CHARCOAL, margin: 0 }}>
+                  {content.description}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            {/* Dots */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, marginTop: 32 }}>
+              {JOURNEY_STAGES.map((s, i) => (
+                <motion.div key={s.id} onClick={() => setIdx(i)}
+                  animate={{ width: idx === i ? 32 : 10 }}
+                  style={{
+                    height: 10, borderRadius: 5, cursor: 'pointer',
+                    background: idx === i ? s.color : 'rgba(229,231,235,0.45)',
+                    transition: 'background 0.3s ease-in-out',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 3 — "ABOUT AWS"
+   ══════════════════════════════════════════════════════════════ */
+function AboutAwsSection() {
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  return (
+    <section id="about-aws" style={{ padding: '80px 0' }}>
+      <div style={WRAP}>
+        <motion.div initial={{ y: 24 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }} style={{ textAlign: 'center', marginBottom: 52 }}>
+          <h2 style={{ fontFamily: FONT, fontSize: 40, fontWeight: 800, color: CHARCOAL, letterSpacing: '-0.02em' }}>ABOUT AWS</h2>
+        </motion.div>
+
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 60, alignItems: 'center' }}>
+          <motion.div initial={{ x: -24 }} whileInView={{ x: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }} style={{ flex: 1 }}>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: 1.9, color: CHARCOAL }}>
+              Amazon Web Services (AWS) is the world's most comprehensive and broadly adopted cloud platform, offering over 200 fully featured services from data centers globally. Millions of customers &mdash; including the fastest-growing startups, largest enterprises, and leading government agencies &mdash; trust AWS to lower costs, increase agility, and innovate faster.
+            </p>
+            <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: 1.9, color: CHARCOAL, marginTop: 20 }}>
+              Developers leveraging the AWS ecosystem gain structural competencies in cloud architecture, infrastructure-as-code, serverless computing, machine learning, and DevOps practices &mdash; skills that define the modern technology landscape and open pathways to globally recognized certifications.
+            </p>
+            <div style={{ display: 'flex', gap: 12, marginTop: 36, flexWrap: 'wrap' }}>
+              {[{ icon: Globe, label: 'Global Infrastructure' }, { icon: Shield, label: 'Enterprise Security' }, { icon: Database, label: '200+ Services' }].map(({ icon: Ic, label }) => (
+                <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 18px', borderRadius: 12, ...GLASS }}>
+                  <Ic size={16} color={ORANGE} />
+                  <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: CHARCOAL }}>{label}</span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.div initial={{ x: 24 }} whileInView={{ x: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5, delay: 0.08 }} style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+            <div style={{
+              width: '100%', maxWidth: 460, aspectRatio: '4 / 3', borderRadius: 24,
+              ...GLASS, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              padding: 48, position: 'relative', overflow: 'hidden',
+            }}>
+              <div style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `radial-gradient(circle, ${ORANGE}12, transparent 70%)`, top: -40, right: -40 }} />
+              <img src="/aws-logo.png" alt="AWS Logo" style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', position: 'relative', zIndex: 1 }}
+                onError={(e) => { e.target.style.display = 'none'; if (!e.target.nextElementSibling) { const fb = document.createElement('div'); fb.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:16;position:relative;z-index:1;'; fb.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="${ORANGE}" stroke-width="1.5"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg><span style="font-family:${FONT};font-size:28px;font-weight:800;color:${CHARCOAL}">amazon</span><span style="font-family:${FONT};font-size:14px;font-weight:500;color:${ORANGE};letter-spacing:0.15em;text-transform:uppercase">web services</span>`; e.target.parentElement.appendChild(fb); } }} />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 4 — "ABOUT AWS SDG REC" (anti-overlap carousel)
+   ══════════════════════════════════════════════════════════════ */
+function AboutSdgRecSection() {
+  const [cardIdx, setCardIdx] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const isMobile = useMediaQuery('(max-width: 768px)');
+
+  const nextCard = useCallback(() => setCardIdx((p) => (p + 1) % SDG_CARDS.length), []);
+  const prevCard = useCallback(() => setCardIdx((p) => (p - 1 + SDG_CARDS.length) % SDG_CARDS.length), []);
+
+  const card = SDG_CARDS[cardIdx];
+  const CardIcon = card.icon;
+
+  return (
+    <section id="about-sdg" style={{ padding: '80px 0' }}>
+      <div style={WRAP}>
+        <motion.div initial={{ y: 24 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }} style={{ textAlign: 'center', marginBottom: 52 }}>
+          <h2 style={{ fontFamily: FONT, fontSize: 40, fontWeight: 800, color: CHARCOAL, letterSpacing: '-0.02em', marginBottom: 10 }}>ABOUT AWS SDG REC</h2>
+          <p style={{ fontFamily: FONT, fontSize: 18, color: 'rgba(35,47,62,0.5)', maxWidth: 460, margin: '0 auto' }}>Empowering the next generation of cloud innovators</p>
+        </motion.div>
+
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 52, alignItems: isMobile ? 'stretch' : 'flex-start' }}>
+          {/* Left — card swiper */}
+          <motion.div initial={{ x: -24 }} whileInView={{ x: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }} style={{ flex: 1, position: 'relative' }}>
+            {/* Stack container — fixed height, overflow hidden */}
+            <div style={{ position: 'relative', height: 380, overflow: 'hidden' }}>
+              {/* Background cards */}
+              {[2, 1].map((offset) => {
+                const ci = (cardIdx + offset) % SDG_CARDS.length;
+                const c = SDG_CARDS[ci];
+                const SI = c.icon;
+                return (
+                  <div key={`stk-${ci}-${offset}`} style={{
+                    position: 'absolute', top: 0, left: 0, right: 0,
+                    borderRadius: 22, background: CARD_GRADIENTS[ci % 4],
+                    border: '1px solid rgba(229,231,235,0.35)',
+                    padding: '28px 32px', transform: `scale(${1 - offset * 0.04}) translateY(${offset * 14}px)`,
+                    opacity: 0.3 - offset * 0.08, pointerEvents: 'none', zIndex: offset,
+                    transition: 'all 0.35s ease-in-out',
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(255,255,255,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <SI size={20} color={CHARCOAL} />
+                      </div>
+                      <h4 style={{ fontFamily: FONT, fontSize: 17, fontWeight: 600, color: CHARCOAL, margin: 0 }}>{c.title}</h4>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Active card — strict isolation */}
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, overflow: 'hidden', borderRadius: 22 }}>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`card-${cardIdx}`}
+                    initial={{ x: 140, opacity: 0, scale: 0.95 }}
+                    animate={{ x: 0, opacity: 1, scale: 1 }}
+                    exit={{ x: -340, opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.38, ease: [0.25, 0.46, 0.45, 0.94] }}
+                    onMouseEnter={() => setHovered(true)}
+                    onMouseLeave={() => setHovered(false)}
+                    onClick={nextCard}
+                    style={{
+                      borderRadius: 22, background: CARD_GRADIENTS[cardIdx % 4],
+                      border: '1px solid rgba(229,231,235,0.35)',
+                      padding: '38px 40px', cursor: 'pointer', position: 'relative',
+                      boxShadow: hovered ? '0 20px 56px rgba(255,0,127,0.14)' : '0 10px 36px rgba(0,0,0,0.04)',
+                      transition: 'box-shadow 0.3s ease-in-out',
+                    }}
+                  >
+                    {/* Neon touch glow */}
+                    <motion.div animate={{ opacity: hovered ? 0.14 : 0 }} transition={{ duration: 0.3 }}
+                      style={{ position: 'absolute', inset: 0, borderRadius: 22, background: NEON, pointerEvents: 'none', zIndex: 0 }} />
+
+                    <div style={{ position: 'relative', zIndex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+                        <div style={{ width: 52, height: 52, borderRadius: 14, background: 'rgba(255,255,255,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <CardIcon size={26} color={CHARCOAL} />
+                        </div>
+                        <div>
+                          <h4 style={{ fontFamily: FONT, fontSize: 20, fontWeight: 700, color: CHARCOAL, margin: 0 }}>{card.title}</h4>
+                          <span style={{ fontFamily: FONT, fontSize: 13, color: 'rgba(35,47,62,0.4)' }}>{cardIdx + 1} of {SDG_CARDS.length}</span>
+                        </div>
+                      </div>
+                      <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: 1.8, color: CHARCOAL, margin: 0 }}>{card.description}</p>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 28, justifyContent: 'flex-end' }}>
+                        <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={(e) => { e.stopPropagation(); prevCard(); }}
+                          style={{ width: 40, height: 40, borderRadius: 10, background: DARK, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+                          <ChevronLeft size={18} />
+                        </motion.button>
+                        <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={(e) => { e.stopPropagation(); nextCard(); }}
+                          style={{ width: 40, height: 40, borderRadius: 10, background: DARK, border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
+                          <ChevronRight size={18} />
+                        </motion.button>
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right — club logo */}
+          <motion.div initial={{ x: 24 }} whileInView={{ x: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5, delay: 0.08 }} style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+            <div style={{
+              width: '100%', maxWidth: 380, aspectRatio: '1', borderRadius: 26,
+              ...GLASS, display: 'flex', flexDirection: 'column', alignItems: 'center',
+              justifyContent: 'center', gap: 24, position: 'relative', overflow: 'hidden',
+            }}>
+              <div style={{ position: 'absolute', width: 160, height: 160, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,0,127,0.05), transparent 70%)', bottom: -30, left: -30 }} />
+              <img src="/club-logo.png" alt="AWS SDG REC Emblem" style={{ maxWidth: '65%', maxHeight: '55%', objectFit: 'contain', position: 'relative', zIndex: 1 }}
+                onError={(e) => { e.target.style.display = 'none'; if (!e.target.nextElementSibling) { const fb = document.createElement('div'); fb.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:16;position:relative;z-index:1;'; fb.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="${CHARCOAL}" stroke-width="1.5"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9h.01M9 13h.01M9 17h.01"/></svg><span style="font-family:${FONT};font-size:24px;font-weight:800;color:${CHARCOAL}">AWS SDG</span><span style="font-family:${FONT};font-size:13px;font-weight:500;color:rgba(35,47,62,0.45);letter-spacing:0.08em;text-transform:uppercase">Rajalakshmi Engineering College</span>`; e.target.parentElement.appendChild(fb); } }} />
+              <div style={{ display: 'flex', gap: 10, position: 'relative', zIndex: 1 }}>
+                {[Cloud, BookOpen, Award].map((Ic, i) => (
+                  <div key={i} style={{ width: 44, height: 44, borderRadius: 12, ...GLASS, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Ic size={20} color={CHARCOAL} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 5 — "EVENTS"
+   ══════════════════════════════════════════════════════════════ */
+function EventsSection() {
+  return (
+    <section id="events" style={{ padding: '80px 0' }}>
+      <div style={WRAP}>
+        <motion.div initial={{ y: 24 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }} style={{ textAlign: 'center', marginBottom: 52 }}>
+          <h2 style={{ fontFamily: FONT, fontSize: 40, fontWeight: 800, color: CHARCOAL, letterSpacing: '-0.02em', marginBottom: 10 }}>EVENTS</h2>
+          <p style={{ fontFamily: FONT, fontSize: 18, color: 'rgba(35,47,62,0.5)', maxWidth: 480, margin: '0 auto' }}>Join our workshops, community days, and certification bootcamps</p>
+        </motion.div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 24 }}>
+          {EVENTS_DATA.map((event, i) => (
+            <motion.div key={event.id} initial={{ y: 24 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.45, delay: i * 0.07 }} whileHover={{ y: -6 }}
+              style={{
+                borderRadius: 22, background: CARD_GRADIENTS[i % 4],
+                border: '1px solid rgba(229,231,235,0.35)', padding: '32px 28px',
+                display: 'flex', flexDirection: 'column', opacity: 0.88,
+                backdropFilter: 'blur(32px)', WebkitBackdropFilter: 'blur(32px)',
+                transition: 'all 0.3s ease-in-out',
+              }}
+            >
+              <span style={{ display: 'inline-block', padding: '5px 14px', borderRadius: 9999, background: 'rgba(35,47,62,0.06)', color: CHARCOAL, fontFamily: FONT, fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 18, alignSelf: 'flex-start' }}>
+                {event.tag}
+              </span>
+              <h3 style={{ fontFamily: FONT, fontSize: 22, fontWeight: 700, color: CHARCOAL, marginBottom: 14 }}>{event.title}</h3>
+              <p style={{ fontFamily: FONT, fontSize: 16, lineHeight: 1.7, color: 'rgba(35,47,62,0.7)', marginBottom: 20, flex: 1 }}>{event.description}</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 18, borderTop: '1px solid rgba(229,231,235,0.35)', marginBottom: 22 }}>
+                {[{ icon: CalendarDays, text: event.date }, { icon: Clock, text: event.time }, { icon: MapPin, text: event.location }, { icon: Users, text: `${event.attendees} attendees` }].map(({ icon: Ic, text }) => (
+                  <div key={text} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'rgba(35,47,62,0.55)' }}>
+                    <Ic size={15} color={ORANGE} /><span style={{ fontFamily: FONT }}>{text}</span>
+                  </div>
+                ))}
+              </div>
+              <GlowButton size="sm" onClick={() => {}} style={{ width: '100%', justifyContent: 'center' }}>
+                Register Now <ArrowRight size={15} />
+              </GlowButton>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SECTION 6 — "GALLERY"
+   ══════════════════════════════════════════════════════════════ */
+function GallerySection() {
+  const [filter, setFilter] = useState('All');
+  const items = useMemo(() => (filter === 'All' ? GALLERY_ITEMS : GALLERY_ITEMS.filter((g) => g.category === filter)), [filter]);
+
+  return (
+    <section id="gallery" style={{ padding: '80px 0 140px' }}>
+      <div style={WRAP}>
+        <motion.div initial={{ y: 24 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }} style={{ textAlign: 'center', marginBottom: 44 }}>
+          <h2 style={{ fontFamily: FONT, fontSize: 40, fontWeight: 800, color: CHARCOAL, letterSpacing: '-0.02em', marginBottom: 10 }}>GALLERY</h2>
+          <p style={{ fontFamily: FONT, fontSize: 18, color: 'rgba(35,47,62,0.5)', maxWidth: 460, margin: '0 auto' }}>Moments from our workshops, community days, and collaborative sessions</p>
+        </motion.div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 44 }}>
+          {GALLERY_FILTERS.map((f) => (
+            <GlowButton key={f} active={filter === f} onClick={() => setFilter(f)} size="sm">{f}</GlowButton>
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div key={filter} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22 }}
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 22 }}>
+            {items.map((item, i) => (
+              <motion.div key={item.id} initial={{ opacity: 0, scale: 0.93 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: i * 0.05 }} whileHover={{ scale: 1.03 }}
+                style={{ borderRadius: 18, overflow: 'hidden', ...GLASS, cursor: 'pointer', aspectRatio: '4 / 3', position: 'relative' }}>
+                <img src={item.src} alt={item.alt} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  onError={(e) => { e.target.style.display = 'none'; if (!e.target.nextElementSibling) { const ph = document.createElement('div'); ph.style.cssText = 'position:absolute;inset:0;background:rgba(229,231,235,0.25);display:flex;align-items:center;justify-content:center;'; ph.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(35,47,62,0.18)" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>`; e.target.parentElement.appendChild(ph); } }} />
+                <div style={{ position: 'absolute', bottom: 12, left: 12, padding: '5px 14px', borderRadius: 8, background: 'rgba(22,29,38,0.72)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', color: '#fff', fontFamily: FONT, fontSize: 13, fontWeight: 600 }}>
+                  {item.category}
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </section>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════════
+   Main
+   ══════════════════════════════════════════════════════════════ */
+export default function Homepage() {
+  const [activeSection, setActiveSection] = useState('home');
+  const handleNavigate = useCallback((sectionId) => {
+    setActiveSection(sectionId);
+    const el = document.getElementById(sectionId === 'home' ? 'journey' : sectionId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  useEffect(() => {
+    const map = { journey: 'home', 'about-aws': 'about-aws', 'about-sdg': 'about-sdg', events: 'events', gallery: 'gallery' };
+    const obs = [];
+    Object.keys(map).forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) setActiveSection(map[id]); }, { threshold: 0.15, rootMargin: '-68px 0px -45% 0px' });
+      o.observe(el); obs.push(o);
+    });
+    return () => obs.forEach((o) => o.disconnect());
+  }, []);
+
+  return (
+    <div style={{ background: '#FFFFFF', minHeight: '100vh', fontFamily: FONT }}>
+      <HeaderNav activeSection={activeSection} onNavigate={handleNavigate} />
+      <JourneySection />
+      <AboutAwsSection />
+      <AboutSdgRecSection />
+      <EventsSection />
+      <GallerySection />
+    </div>
+  );
+}

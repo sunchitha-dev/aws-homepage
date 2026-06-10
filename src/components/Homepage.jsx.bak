@@ -1,0 +1,55 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Home, Cloud, Building2, CalendarDays, Image as ImageIcon,
+  LogIn, UserPlus, Server, Database, Globe, Shield, Cpu,
+  MapPin, Clock, Users, Award, BookOpen, ChevronLeft, ChevronRight,
+  Compass, Zap, Menu, X, ArrowRight,
+} from 'lucide-react';
+
+function useMediaQuery(q) {
+  const [m, setM] = useState(() => {
+    if (typeof window !== 'undefined') return window.matchMedia(q).matches;
+    return false;
+  });
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const h = (e) => setM(e.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, [q]);
+  return m;
+}
+
+const FONT = "'Plus Jakarta Sans', sans-serif";
+const DARK = '#161d26';
+const CHARCOAL = '#232F3E';
+const NEON = 'linear-gradient(to right, #FF007F, #FFDD00)';
+const ORANGE = '#FF9900';
+
+const CARD_GRADIENTS = [
+  'linear-gradient(135deg, rgba(0,115,187,0.1), rgba(255,153,0,0.15))',
+  'linear-gradient(135deg, rgba(0,115,187,0.1), rgba(29,129,2,0.15))',
+  'linear-gradient(135deg, rgba(255,153,0,0.1), rgba(35,47,62,0.15))',
+  'linear-gradient(135deg, rgba(29,129,2,0.1), rgba(0,115,187,0.15))',
+];
+
+const GLASS = {
+  background: 'rgba(255,255,255,0.50)',
+  backdropFilter: 'blur(64px)',
+  WebkitBackdropFilter: 'blur(64px)',
+  border: '1px solid rgba(255,255,255,0.60)',
+  boxShadow: '0 16px 48px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.03)',
+};
+
+const WRAP = { maxWidth: 1200, margin: '0 auto', padding: '0 32px' };
+
+export default function Homepage() {
+  return (
+    <div style={{ background: '#FFFFFF', minHeight: '100vh', fontFamily: FONT }}>
+      <motion.div initial={{ y: 28 }} whileInView={{ y: 0 }} viewport={{ once: true, margin: '200px' }} transition={{ duration: 0.5 }}>
+        <h1 style={{ color: CHARCOAL, fontSize: 40 }}>Test with framer-motion</h1>
+      </motion.div>
+    </div>
+  );
+}
